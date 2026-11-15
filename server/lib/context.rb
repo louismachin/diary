@@ -32,16 +32,33 @@ class ConnectionContext
         @action = word
     end
 
+    def index? = (@action == 'INDEX')
+
+    def write? = (@action == 'WRITE')
+
+    def read? = (@action == 'READ')
+
     def dump
-        file_dir = File.join(__dir__, '..', 'data')
-        FileUtils.mkdir_p(file_dir)
-        file_path = File.join(file_dir, @keys.dig('id') || timestamp)
+        file_path = File.join(DATA_DIR, @keys.dig('id') || timestamp)
         File.open(file_path, 'w') do |f|
             @keys.each { |key, value| f.puts [key, value].join('=') }
             f.puts "\n", @body
         end
     rescue => error
         puts "ConnectionContext::dump\terror=#{error.message}"
+    end
+
+    def index
+        Dir[DATA_DIR + '/*'].map { |file_path| File.basename(file_path) }.join("\n")
+    end
+
+    def read
+        id = @keys.dig('ID')
+        puts "id=#{id}"
+        halt "No set ID." unless id
+        File.read(File.join(DATA_DIR, id))
+    rescue
+        'READ ERROR'
     end
 private
     def timestamp

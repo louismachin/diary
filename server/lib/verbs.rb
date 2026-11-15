@@ -16,6 +16,8 @@ define :ping do
 end
 
 define :end do
-    dump
-    halt "Halted."
+    send index if self.index?
+    send read if self.read?
+    dump if self.write?
+    halt
 end
