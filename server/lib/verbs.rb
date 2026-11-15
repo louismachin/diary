@@ -1,6 +1,5 @@
-# DIARY A=ENTRY
 define :diary do
-    send self.action
+    self.action = tail.first
 end
 
 define :set do

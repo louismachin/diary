@@ -10,7 +10,7 @@ def send_diary_packet(uri_string, data = {})
     port = File.read(port_path) || 1734
     packet =  ""
 
-    packet << "DIARY\n"
+    packet << "DIARY WRITE\n"
     packet << "SET DATE=2026-01-01\n"
     packet << "SET TIME=12:03\n"
     packet << "ECHO THIS IS A TEST\n"

@@ -1,6 +1,6 @@
 class ConnectionContext
-    attr_reader   :client
-    attr_accessor :verb, :tail, :body, :action
+    attr_reader   :client, :action
+    attr_accessor :verb, :tail, :body
     
     def initialize(client, body, action = 'ENTRY')
         @client = client
@@ -27,14 +27,18 @@ class ConnectionContext
         @keys[key] = value
     end
 
+    def action=(word)
+        halt "Bad action \"#{word}\"." unless DIARY_ACTIONS.include?(word)
+        @action = word
+    end
+
     def dump
         file_dir = File.join(__dir__, '..', 'data')
         FileUtils.mkdir_p(file_dir)
         file_path = File.join(file_dir, @keys.dig('id') || timestamp)
         File.open(file_path, 'w') do |f|
             @keys.each { |key, value| f.puts [key, value].join('=') }
-            f.puts "\n"
-            f.puts @body
+            f.puts "\n", @body
         end
     rescue => error
         puts "ConnectionContext::dump\terror=#{error.message}"
