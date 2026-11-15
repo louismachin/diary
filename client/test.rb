@@ -8,13 +8,14 @@ def send_diary_packet(uri_string, data = {})
     host = uri.host
     port_path = File.join(__dir__, '..', 'server', '.port')
     port = File.read(port_path) || 1734
+    packet =  ""
 
-    packet =  "PING\n"
-    packet << "DIARY A=FOO\n"
+    packet << "DIARY\n"
+    packet << "SET DATE=2026-01-01\n"
+    packet << "SET TIME=12:03\n"
     packet << "ECHO THIS IS A TEST\n"
-#   packet << "END\n"
-#   packet << "FOOBAR\n"
-    packet << "\n"
+    packet << "END\n"
+    packet << "\n" # empty line to denote HEAD/BODY
     packet << "Foo\n"
     packet << "Bar\n"
     packet << "Baz\n"

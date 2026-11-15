@@ -1,21 +1,21 @@
 # DIARY A=ENTRY
 define :diary do
-    for word in tail do
-        key, value = word.split('=')
-        self.action = value if key == 'A'
-    end
-    client.puts self.action
+    send self.action
+end
+
+define :set do
+    tail.each { |word| set *word.split('=') }
 end
 
 define :echo do
-    client.puts tail.join(" ")
+    send tail.join(" ")
 end
 
 define :ping do
-    client.puts "PONG #{tail.join(" ")}".strip
+    send "PONG #{tail.join(" ")}".strip
 end
 
 define :end do
-    client.puts "Halted."
-    halt
+    dump
+    halt "Halted."
 end
