@@ -1,5 +1,47 @@
 # diary
 
+A socket server with command definitions such as:
+
+```
+define :diary do
+    self.action = tail.first
+end
+
+define :set do
+    tail.each { |word| set *word.split('=') }
+end
+
+define :echo do
+    send tail.join(" ")
+end
+
+define :ping do
+    send "PONG #{tail.join(" ")}".strip
+end
+
+define :end do
+    dump
+    halt "Halted."
+end
+```
+
+Thus a message may be in the form:
+```
+DIARY WRITE
+SET DATE=2026-11-15
+SET TIME=12:03
+ECHO THIS IS A TEST
+END
+
+Today I made a web protocol to manage my diary.
+I could've just used REST but where is the fun
+in that.
+```
+
+===
+
+### Old docs - will be rewritten for new DIARY protocol:
+
 A tiny command-line diary, written in Nim.
 
 ```
