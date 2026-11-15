@@ -3,7 +3,8 @@ define :diary do
 end
 
 define :set do
-    tail.each { |word| set *word.split('=') }
+    regex = /(\w+)=(.*?)(?=\s+\w+=|\z)/
+    tail.join(" ").scan(regex) { |key, value| set key, value.strip }
 end
 
 define :echo do
