@@ -1,3 +1,16 @@
+class Entry
+    attr_reader :headers, :body
+
+    def initialize(headers, body)
+        @headers = headers # { date: "...", sol: "...", anything: "..." }
+        @body = body
+    end
+
+    def [](key) = @headers[key.to_s.downcase.to_sym]
+    def method_missing(name, *args) = args.empty? ? @headers[name] : super
+    def respond_to_missing?(*) = true
+end
+
 def parse_entry(lines)
     lines = lines.map(&:chomp)
     split_at = lines.index { |l| l.strip.empty? } || lines.length
@@ -7,7 +20,7 @@ def parse_entry(lines)
         h[key.strip.downcase.to_sym] = value.strip
     end
     body = (lines[(split_at + 1)..] || [])
-    Struct.new(*headers.keys, :body, keyword_init: true).new(**headers, body: body)
+    Entry.new(headers, body)
 end
 
 def get_entries

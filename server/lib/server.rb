@@ -16,7 +16,7 @@ def define(verb, &block)
     $diary_verbs[verb.to_s.downcase] = block
 end
 
-require_relative './helpers'
+require_relative './entry'
 require_relative './context'
 require_relative './verbs'
 require_relative './socket'

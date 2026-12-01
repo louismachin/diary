@@ -18,7 +18,7 @@ def entry_page(key, entry) = <<~HTML
     <body>
         <p><a href="/">&larr; All entries</a></p>
         <h1>#{entry.date} #{entry.time}</h1>
-        #{'<h2>' + entry.sol + '; ' + entry.luna + '</h2>' if entry.sol && entry.luna}
+        <dl>#{entry.headers.except(:date, :time).map { |k, v| "<dt>#{k}</dt><dd>#{CGI.escapeHTML(v)}</dd>" }.join}</dl>
         <pre>#{CGI.escapeHTML(entry.body.join("\n"))}</pre>
     </body>
     </html>
