@@ -1,5 +1,12 @@
-define :diary do
+define :'93' do
     self.action = tail.first
+end
+
+define :'93_93/93' do
+    send index if self.index?
+    send read if self.read?
+    dump if self.write?
+    halt
 end
 
 define :set do
@@ -13,11 +20,4 @@ end
 
 define :ping do
     send "PONG #{tail.join(" ")}".strip
-end
-
-define :end do
-    send index if self.index?
-    send read if self.read?
-    dump if self.write?
-    halt
 end

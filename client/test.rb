@@ -10,11 +10,11 @@ def send_diary_packet(uri_string, data = {})
     port = File.read(port_path) || 1734
     packet =  ""
 
-    packet << "DIARY WRITE\n"
+    packet << "93 WRITE\n"
     packet << "SET DATE=2026-01-01\n"
     packet << "SET TIME=12:03\n"
     packet << "ECHO THIS IS A TEST\n"
-    packet << "END\n"
+    packet << "93_93/93\n"
     packet << "\n" # empty line to denote HEAD/BODY
     packet << "Foo\n"
     packet << "Bar\n"
@@ -24,7 +24,7 @@ def send_diary_packet(uri_string, data = {})
 
     begin
         socket = TCPSocket.new(host, port)
-        # Read the server's initial connection greeting (e.g., "CONNECT_OK DIARY/1.0")
+        # Read the server's initial connection greeting (e.g., "93")
         server_greeting = socket.gets
         puts "Server Greeting: #{server_greeting.strip}"
         # Stream the custom packet data
@@ -44,16 +44,6 @@ def send_diary_packet(uri_string, data = {})
     end
 end
 
-
-diary_entry = {
-    gregorian: "2026-10-16 17:34:00",
-    lunar: "Year 4724, Month 9, Day 6",
-    mood: "Inspired",
-    content: "Successfully decoupled from HTTP. Sending data over a pure custom Ruby TCP socket layer!"
-}
-
-# send_diary_packet("diary://localhost", diary_entry)
-
 def send_action_packet(uri_string, action = 'INDEX')
     uri = URI.parse(uri_string)
     raise "Unsupported protocol scheme: #{uri.scheme}" unless uri.scheme == 'diary'
@@ -63,9 +53,9 @@ def send_action_packet(uri_string, action = 'INDEX')
     port = File.read(port_path) || 1734
     packet =  ""
 
-    packet << "DIARY #{action}\n"
+    packet << "93 #{action}\n"
     packet << "SET ID=1794772397\n"
-    packet << "END\n"
+    packet << "93_93/93\n"
 
     puts "Connecting to custom protocol layer at #{host}:#{port}..."
 
@@ -89,4 +79,4 @@ def send_action_packet(uri_string, action = 'INDEX')
     end
 end
 
-send_action_packet("diary://localhost", 'READ')
+send_action_packet("diary://localhost", 'INDEX')

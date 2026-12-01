@@ -15,6 +15,7 @@ class ConnectionContext
 
     def halt(body = nil)
         send body unless body.nil?
+        self.send("93 93/93")
         throw :close_connection
     end
 
