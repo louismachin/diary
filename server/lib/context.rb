@@ -9,9 +9,7 @@ class ConnectionContext
         @keys   = {}
     end
 
-    def send(body)
-        client.puts body
-    end
+    def send(body) = client.puts body
 
     def halt(body = nil)
         send body unless body.nil?
@@ -23,21 +21,21 @@ class ConnectionContext
         send "ContextError: Verb \"#{verb}\" is not defined."
         halt
     end
+
+    def description = "'#{action}' request."
     
-    def set(key, value)
-        @keys[key] = value
-    end
+    def set(key, value) = @keys[key] = value
 
     def action=(word)
         halt "Bad action \"#{word}\"." unless DIARY_ACTIONS.include?(word)
         @action = word
     end
 
-    def index? = (@action == 'INDEX')
+    def index? = (@action == 'index')
 
-    def write? = (@action == 'WRITE')
+    def write? = (@action == 'write')
 
-    def read? = (@action == 'READ')
+    def read? = (@action == 'read')
 
     def dump
         file_path = File.join(DATA_DIR, @keys.dig('id') || timestamp)
@@ -59,10 +57,8 @@ class ConnectionContext
         halt "No set ID." unless id
         File.read(File.join(DATA_DIR, id))
     rescue
-        'READ ERROR'
+        'Read error.'
     end
 private
-    def timestamp
-        Time.now.to_i.to_s
-    end
+    def timestamp = Time.now.to_i.to_s
 end

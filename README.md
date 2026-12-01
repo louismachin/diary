@@ -4,7 +4,7 @@ A socket server with command definitions such as:
 
 ```
 define :diary do
-    self.action = tail.first
+    self.action = tail.first.downcase
 end
 
 define :set do

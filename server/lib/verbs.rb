@@ -1,5 +1,5 @@
 define :'93' do
-    self.action = tail.first
+    self.action = tail.first.downcase
 end
 
 define :'93_93/93' do
