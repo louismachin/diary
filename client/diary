@@ -1,0 +1,217 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# diary — command-line client for the DIARY protocol.
+#
+#   diary list                 List entries
+#   diary read ID              Show one entry
+#   diary write [TEXT]         Write an entry (from TEXT, piped stdin, or $EDITOR)
+#
+# Server defaults to diary://louismachin.com (port 666). Override with
+# --uri or the DIARY_URI environment variable, e.g. diary://192.168.1.72:666
+
+require 'socket'
+require 'uri'
+require 'optparse'
+require 'tempfile'
+require 'shellwords'
+require 'net/http'
+require 'json'
+
+module Diary
+    DEFAULT_URI  = ENV.fetch('DIARY_URI', 'diary://louismachin.com')
+    DEFAULT_PORT = 666
+    MAGIC        = '93'
+    END_MARK     = '93_93/93'
+    TIMEOUT      = 10
+
+    THELEMIC_DATE_URL = 'https://jyot.io/api/thelemic_date.json'
+    THELEMIC_TIMEOUT  = 3
+
+    class Error < StandardError; end
+
+    # Fetches {"SOL"=>..., "LUNA"=>..., "YEAR"=>...}. Returns {} if offline or
+    # the API misbehaves, so writing never fails because of it.
+    def self.thelemic_date
+        uri = URI(THELEMIC_DATE_URL)
+        res = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == 'https',
+                              open_timeout: THELEMIC_TIMEOUT, read_timeout: THELEMIC_TIMEOUT) do |http|
+            http.get(uri.request_uri)
+        end
+        return {} unless res.is_a?(Net::HTTPSuccess)
+
+        data = JSON.parse(res.body.force_encoding(Encoding::UTF_8))
+        %w[sol luna year].each_with_object({}) do |key, out|
+            value = data[key]
+            next unless value.is_a?(String)
+
+            value = value.delete("\r\n").strip   # keep each header on one line
+            out[key.upcase] = value unless value.empty?
+        end
+    rescue StandardError, LoadError
+        {}
+    end
+
+    class Client
+        def initialize(uri_string = DEFAULT_URI)
+            uri = URI.parse(uri_string)
+            raise Error, "Unsupported scheme #{uri.scheme.inspect} (expected diary://)" unless uri.scheme == 'diary'
+
+            @host = uri.host or raise Error, "No host in #{uri_string}"
+            @port = uri.port || DEFAULT_PORT
+        rescue URI::InvalidURIError => e
+            raise Error, e.message
+        end
+
+        def index = request('INDEX')
+        def read(id) = request('READ', set: { 'ID' => id })
+
+        def write(body, headers)
+            request('WRITE', set: headers, body: body)
+        end
+
+        private
+
+        def request(verb, set: {}, body: nil)
+            packet = +"#{MAGIC} #{verb}\n"
+            set.each { |key, value| packet << "SET #{key}=#{value}\n" }
+            packet << "#{END_MARK}\n"
+            if body
+                packet << "\n" << body       # blank line separates head from body
+                packet << "\n" unless body.end_with?("\n")
+            end
+
+            Socket.tcp(@host, @port, connect_timeout: TIMEOUT) do |sock|
+                sock.gets                    # server greeting
+                sock.write(packet)
+                sock.close_write             # tell the server we're done sending
+                strip_trailer(sock.read.to_s)
+            end
+        rescue Errno::ECONNREFUSED
+            raise Error, "Connection refused by #{@host}:#{@port}. Is the server running?"
+        rescue Errno::ETIMEDOUT, Errno::EHOSTUNREACH, Errno::ENETUNREACH, SocketError => e
+            raise Error, "Could not reach #{@host}:#{@port} (#{e.message})"
+        end
+
+        # Drop the "93 93/93" end-of-response line.
+        def strip_trailer(response)
+            lines = response.lines.map(&:chomp)
+            lines.pop while lines.any? && (lines.last.empty? || lines.last.match?(%r{\A93[ _]93/93\z}))
+            lines.join("\n")
+        end
+    end
+
+    module CLI
+        module_function
+
+        HEADER_LINE = /\A([A-Za-z_]\w*)\s*=\s*(.*)\z/
+
+        def run(argv)
+            opts = { uri: DEFAULT_URI, thelemic: true, set: {} }
+            parser = OptionParser.new do |o|
+                o.banner = <<~USAGE
+                    Usage: diary [options] <command>
+
+                    Commands:
+                        list               List entries
+                        read ID            Show one entry
+                        write [TEXT]       Write an entry (TEXT, piped stdin, or $EDITOR)
+
+                    With no TEXT, write opens $EDITOR with the keys filled in:
+                    edit, delete or add KEY=VALUE lines above the blank line,
+                    and write the entry below it.
+
+                    Options:
+                USAGE
+                o.on("-u", "--uri URI", "Server (default: #{DEFAULT_URI})") { |v| opts[:uri] = v }
+                o.on("-s", "--set KEY=VALUE", "Add or override a key (repeatable)") do |v|
+                    pair = parse_header(v) or raise Error, "--set expects KEY=VALUE, got #{v.inspect}"
+                    opts[:set].store(*pair)
+                end
+                o.on("-d", "--date DATE", "Same as --set DATE=...") { |v| opts[:set]["DATE"] = v }
+                o.on("-t", "--time TIME", "Same as --set TIME=...") { |v| opts[:set]["TIME"] = v }
+                o.on("--no-thelemic", "Don't add SOL/LUNA/YEAR") { opts[:thelemic] = false }
+                o.on("-h", "--help", "Show this help") { puts o; exit }
+            end
+            parser.parse!(argv)
+
+            command = argv.shift
+            client = Client.new(opts[:uri])
+
+            case command
+            when "list", "ls"
+                puts client.index
+            when "read", "show"
+                id = argv.shift or raise Error, "read needs an entry ID (see `diary list`)"
+                puts client.read(id)
+            when "write", "new"
+                headers, body = compose(argv, opts)
+                raise Error, "Empty entry, nothing written" if body.strip.empty?
+
+                response = client.write(body, headers)
+                puts response unless response.empty?
+            else
+                puts parser
+                exit(command ? 1 : 0)
+            end
+        rescue Error, OptionParser::ParseError => e
+            warn "diary: #{e.message}"
+            exit 1
+        end
+
+        # Builds [headers, body] for a write.
+        def compose(argv, opts)
+            now = Time.now
+            headers = { "DATE" => now.strftime("%Y-%m-%d"), "TIME" => now.strftime("%H:%M") }
+            headers.merge!(Diary.thelemic_date) if opts[:thelemic]
+            headers.merge!(opts[:set])
+
+            if argv.any?
+                [headers, argv.join(" ")]
+            elsif !$stdin.tty?
+                # Piped text may start with its own KEY=VALUE block; merge it in.
+                extra, body = split_entry($stdin.read)
+                [headers.merge(extra || {}), body]
+            else
+                # In the editor the header block is the final say: deleted keys stay deleted.
+                edited, body = split_entry(from_editor(template(headers)))
+                [edited || headers, body]
+            end
+        end
+
+        def template(headers)
+            headers.map { |k, v| "#{k}=#{v}\n" }.join + "\n"
+        end
+
+        # Returns [headers_or_nil, body]. The text has a header block only if every
+        # line before the first blank line looks like KEY=VALUE.
+        def split_entry(text)
+            lines = text.lines.map(&:chomp)
+            blank = lines.index { |l| l.strip.empty? }
+            return [nil, text] unless blank
+
+            head = lines[0...blank]
+            pairs = head.map { |l| parse_header(l) }
+            return [nil, text] if head.empty? || pairs.include?(nil)
+
+            [pairs.to_h, lines[(blank + 1)..].join("\n").sub(/\n+\z/, "")]
+        end
+
+        def parse_header(line)
+            m = line.strip.match(HEADER_LINE) or return nil
+            [m[1].upcase, m[2].strip]
+        end
+
+        def from_editor(initial = "")
+            editor = ENV["VISUAL"] || ENV["EDITOR"] || "nano"
+            Tempfile.create(["diary", ".txt"]) do |f|
+                f.write(initial)
+                f.close
+                system("#{editor} #{Shellwords.escape(f.path)}") or raise Error, "Editor '#{editor}' exited with an error"
+                File.read(f.path, encoding: "UTF-8")
+            end
+        end
+    end
+end
+
+Diary::CLI.run(ARGV) if $PROGRAM_NAME == __FILE__
