@@ -48,7 +48,7 @@ class ConnectionContext
     end
 
     def index
-        Dir[DATA_DIR + '/*'].map { |file_path| File.basename(file_path) }.join("\n")
+        get_entries.keys.join("\n")
     end
 
     def read

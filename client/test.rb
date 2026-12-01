@@ -7,7 +7,7 @@ def send_diary_packet(uri_string, data = {})
   
     host = uri.host
     port_path = File.join(__dir__, '..', 'server', '.port')
-    port = File.read(port_path) || 1734
+    port = File.read(port_path) || 666
     packet =  ""
 
     packet << "93 WRITE\n"
@@ -50,7 +50,7 @@ def send_action_packet(uri_string, action = 'INDEX')
   
     host = uri.host
     port_path = File.join(__dir__, '..', 'server', '.port')
-    port = File.read(port_path) || 1734
+    port = File.read(port_path) || 666
     packet =  ""
 
     packet << "93 #{action}\n"
