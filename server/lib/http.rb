@@ -1,4 +1,5 @@
 def tr_entry(key, entry) = "<tr><td><a href=\"/#{key}\">#{entry.date} #{entry.time}</a></td></tr>"
+def titlecase(str) = str.gsub(/[[:alpha:]]+/, &:capitalize)
 
 def html_page = <<~HTML
     <!DOCTYPE html>
@@ -18,7 +19,7 @@ def entry_page(key, entry) = <<~HTML
     <body>
         <p><a href="/">&larr; All entries</a></p>
         <h1>#{entry.date} #{entry.time}</h1>
-        <dl>#{entry.headers.except(:date, :time).map { |k, v| "<dt>#{k}</dt><dd>#{CGI.escapeHTML(v)}</dd>" }.join}</dl>
+        <dl>#{entry.headers.except(:date, :time).map { |k, v| "<dt>#{titlecase(k)}</dt><dd>#{CGI.escapeHTML(v)}</dd>" }.join}</dl>
         <pre>#{CGI.escapeHTML(entry.body.join("\n"))}</pre>
     </body>
     </html>
