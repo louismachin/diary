@@ -3,8 +3,6 @@ require 'fileutils'
 
 $diary_verbs = {}
 
-DIARY_ACTIONS = ['write', 'read', 'index']
-
 DIARY_PORT_PATH = File.join(__dir__, '..', '.port')
 DIARY_PORT = File.read(DIARY_PORT_PATH) || 1734
 

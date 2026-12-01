@@ -1,3 +1,5 @@
+DIARY_ACTIONS = ['write', 'read', 'index']
+
 class ConnectionContext
     attr_reader   :client, :action
     attr_accessor :verb, :tail, :body
