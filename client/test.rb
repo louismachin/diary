@@ -54,7 +54,7 @@ def send_action_packet(uri_string, action = 'INDEX')
     packet =  ""
 
     packet << "93 #{action}\n"
-    packet << "SET ID=1794772397\n"
+    packet << "SET ID=1794768720\n"
     packet << "93_93/93\n"
 
     puts "Connecting to custom protocol layer at #{host}:#{port}..."
@@ -79,4 +79,4 @@ def send_action_packet(uri_string, action = 'INDEX')
     end
 end
 
-send_action_packet("diary://localhost", 'INDEX')
+send_action_packet("diary://louismachin.com", 'READ')
