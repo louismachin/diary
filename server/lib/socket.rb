@@ -13,6 +13,8 @@ $server_thread = Thread.new do
             body     = split_at ? lines[(split_at + 1)..] : []
             context  = ConnectionContext.new(client, body)
 
+            puts "[#{Time.now}] #{header[0..-2]}"
+
             catch(:close_connection) do
                 header.each do |line|
                     parts = line.strip.split(" ")
@@ -21,8 +23,6 @@ $server_thread = Thread.new do
                     context.tail = parts[1..] || []
                     context.not_verb unless $diary_verbs.key?(context.verb)
                     context.instance_eval(&$diary_verbs[context.verb])
-
-                    puts "[#{Time.now}] #{context.description}"
                 end
             end
         rescue => e

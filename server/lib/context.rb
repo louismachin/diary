@@ -23,8 +23,6 @@ class ConnectionContext
         send "ContextError: Verb \"#{verb}\" is not defined."
         halt
     end
-
-    def description = "'#{action}' request."
     
     def set(key, value) = @keys[key] = value
 
