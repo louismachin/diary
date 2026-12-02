@@ -1,0 +1,11 @@
+body {
+    background: url('/paper.jpg') repeat;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+table, td {
+    border: 1px double black;
+    font-weight: bold;
+}
