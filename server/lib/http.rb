@@ -24,8 +24,7 @@ def entry_page(key, entry) = <<~HTML
         </head>
         <body>
             <p><a href="/">&larr; All entries</a></p>
-            <h1>#{entry.date} #{entry.time}</h1>
-            <dl>#{entry.headers.except(:date, :time).map { |k, v| 
+            <dl>#{entry.headers.map { |k, v| 
                 "<dt>#{titlecase(k.to_s)}</dt><dd>#{CGI.escapeHTML(v)}</dd>" 
             }.join}</dl>
             <span>#{entry.body.map { |line| CGI.escapeHTML(line) }.join("<br>")}</span>
